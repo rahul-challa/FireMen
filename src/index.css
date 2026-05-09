@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --color-ember: #f97316;
+  --color-ember-deep: #ea580c;
+  --color-slate-ink: #0f172a;
+  --color-panel: rgba(15, 23, 42, 0.92);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  @apply bg-slate-950 text-slate-100 antialiased;
+}
+
+.maplibregl-ctrl-attrib {
+  @apply text-[10px] bg-slate-900/80 text-slate-400 rounded;
+}
+
+.maplibregl-popup-content {
+  @apply bg-slate-900 text-slate-100 rounded-lg shadow-xl border border-slate-700 p-3 text-sm;
+}
