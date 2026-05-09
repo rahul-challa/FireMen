@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/fems-api/:path*",
+      "destination": "https://fems.fs2c.usda.gov/:path*"
+    }
+  ]
+}

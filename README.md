@@ -1,73 +1,78 @@
-# React + TypeScript + Vite
+# County Fire Lab — San Diego County
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser-side wildfire intelligence dashboard for San Diego County: open-data map
+layers (LANDFIRE FBFM40 fuels, USGS 3DEP terrain, OSM landcover, fire stations) and
+a Rothermel-style surface-fire spread engine driven by a NOAA HRRR-blended GFS
+atmosphere grid (Open-Meteo) with optional USDA FEMS NFDRS fuel-stick observations.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19 + TypeScript + Vite 8**, Tailwind CSS v4
+- **MapLibre GL** for interactive 2D mapping
+- **Web Worker** runs the spread simulation off the main thread
+- 100% client-side — no backend, all data fetched on demand
 
-## React Compiler
+## Local development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build
+npm run preview  # serve dist/ locally
+npm run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Optional: USDA FEMS NFDRS sticks
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Create `.env` with comma-separated WIMS/FEMS station numbers:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```env
+VITE_FEMS_STATION_IDS=101222,101708
 ```
+
+The dev/preview server proxies `/fems-api/*` → `https://fems.fs2c.usda.gov/*`.
+Without this the dashboard still runs — fuel moisture is inferred from the GFS
+atmosphere alone.
+
+## Deploy (Vercel)
+
+The repo ships with a `vercel.json` that:
+
+- builds with `npm run build` and serves `dist/`
+- declares the `vite` framework preset (SPA fallback is automatic)
+- rewrites `/fems-api/*` → `https://fems.fs2c.usda.gov/*` so the FEMS NFDRS
+  pull keeps working in production
+
+### One-time CLI deploy
+
+```bash
+npm i -g vercel
+vercel login
+vercel              # preview deployment
+vercel --prod       # production deployment
+```
+
+When prompted, set the env var (optional) in the Vercel project:
+
+- `VITE_FEMS_STATION_IDS` — comma-separated WIMS/FEMS station numbers
+
+### Git-based deploy (recommended)
+
+1. Push the repo to GitHub / GitLab / Bitbucket.
+2. In Vercel: **Add New Project** → import the repo → framework auto-detects as Vite.
+3. (Optional) **Settings → Environment Variables** → add `VITE_FEMS_STATION_IDS`.
+4. Every push to `main` deploys to production; PRs get preview URLs.
+
+## Data sources
+
+- **LANDFIRE LF2024 FBFM40 CONUS** — surface fuels (USDA / USGS)
+- **USGS 3DEP** — elevation & slope
+- **Open-Meteo `/v1/gfs`** — NOAA HRRR-blended GFS atmosphere
+- **USDA FEMS / WIMS NFDRS** — optional 10-hr fuel-stick moisture
+- **OpenStreetMap via Overpass** — coastline, water, urban landuse, fire stations,
+  vegetation, buildings (4-mirror failover)
+- **Nominatim** — county boundary; **CARTO + Esri** — basemap & hillshade tiles
+
+## Disclaimer
+
+Research / demo only. Not operational incident software.
